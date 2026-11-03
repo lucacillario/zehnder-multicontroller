@@ -68,7 +68,6 @@ class RainmakerNodeEntity(CoordinatorEntity):
             ):
                 raise HomeAssistantError("Value does not match the supported step")
         try:
-            await self.coordinator.api.async_set_param(self._node_id, param, value)
+            await self.coordinator.async_write_param(self._node_id, param, value)
         except Exception as err:
             raise HomeAssistantError("RainMaker rejected the device command") from err
-        await self.coordinator.async_request_refresh()

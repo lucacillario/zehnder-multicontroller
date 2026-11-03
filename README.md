@@ -18,7 +18,7 @@
 
 ## Fork release candidate
 
-This fork's `0.2.5rc1` candidate focuses on reliability and preserves existing
+This fork's `0.2.5rc2` candidate focuses on reliability and preserves existing
 entity identifiers. See [release notes, installation checks and rollback](docs/FORK_RELEASE.md)
 before replacing an existing installation. Hardware validation is still pending;
 automated tests use sanitized payloads from two thermostats and one VMC controller.

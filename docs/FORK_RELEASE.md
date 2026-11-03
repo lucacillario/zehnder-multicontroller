@@ -1,4 +1,4 @@
-# Reliability release candidate: 0.2.5rc1
+# Reliability release candidate: 0.2.5rc2
 
 This fork preserves the `zehnder_multicontroller` domain, existing entity unique
 IDs and device identifiers. It fixes fan-level mapping, individual-node
@@ -6,7 +6,7 @@ availability, command error reporting and client cleanup.
 
 ## Validation status
 
-The local suite passes 102 tests with 98.45% statement coverage under Python
+The local suite passes 113 tests with 98.83% statement coverage under Python
 3.13 and Home Assistant 2026.1.2. Regression fixtures contain sanitized responses
 from two thermostat nodes and one VMC node. Tests do not send device commands.
 Static undefined-name checks and whitespace checks also pass.
@@ -19,6 +19,16 @@ Run the suite with `pytest tests --timeout=10` after installing
 `requirements_test.txt` in a Python 3.13 virtual environment.
 
 ## Behavior
+
+- Every accepted HA command immediately updates the shared coordinator state,
+  including climate/number representations of the same setting. Rejected
+  commands never publish an optimistic value. Commands are serialized.
+- Read-back checks start after three seconds and continue for up to 30 seconds.
+  Stale cloud responses cannot overwrite a pending value. Confirmation removes
+  the overlay; expiry restores the latest reported value and logs a warning.
+  Failed reads keep entities unavailable, and offline nodes lose their overlays.
+  Verification only reads: it never repeats a device command. Tasks are cancelled
+  on integration unload. The normal polling interval remains 120 seconds.
 
 - Fan levels use the device's declared minimum: levels 1, 2 and 3 are sent as
   1, 2 and 3, rather than list indices 0, 1 and 2.

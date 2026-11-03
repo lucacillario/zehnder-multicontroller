@@ -113,6 +113,11 @@ def fixture_dummy_coordinator():
             self.async_request_refresh = AsyncMock()
             self.api = None
 
+        async def async_write_param(self, node_id, param, value):
+            await self.api.async_set_param(node_id, param, value)
+            self.data[node_id][param]["value"] = value
+            await self.async_request_refresh()
+
         async def async_config_entry_first_refresh(self):
             return None
 

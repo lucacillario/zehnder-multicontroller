@@ -27,17 +27,18 @@ def snapshot():
 
 
 @pytest_asyncio.fixture
-async def coordinator(snapshot):
-    coord = object.__new__(RainmakerCoordinator)
-    coord.api = SimpleNamespace(
+async def coordinator(snapshot, hass):
+    api = SimpleNamespace(
         is_connected=True,
         async_get_nodes=AsyncMock(return_value=snapshot),
         async_set_param=AsyncMock(),
     )
+    coord = RainmakerCoordinator(hass, api)
     coord.data = await coord._async_update_data()
     coord.last_update_success = True
     coord.async_request_refresh = AsyncMock()
-    return coord
+    yield coord
+    await coord.async_shutdown()
 
 
 @pytest.mark.asyncio
