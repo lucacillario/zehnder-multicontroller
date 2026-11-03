@@ -16,6 +16,15 @@
 
 **Home Assistant integration for Zehnder Multicontroller using the Rainmaker API**
 
+## Fork release candidate
+
+This fork's `0.2.5rc1` candidate focuses on reliability and preserves existing
+entity identifiers. See [release notes, installation checks and rollback](docs/FORK_RELEASE.md)
+before replacing an existing installation. Hardware validation is still pending;
+automated tests use sanitized payloads from two thermostats and one VMC controller.
+
+The original project is maintained by [morphiumdeus](https://github.com/morphiumdeus/zehnder-multicontroller).
+
 **This component will set up the following platforms.**
 
 | Platform        | Description                                                 |

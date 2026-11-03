@@ -1,0 +1,723 @@
+{
+  "nodes": [
+    "node_1",
+    "node_2",
+    "node_3"
+  ],
+  "node_details": [
+    {
+      "id": "node_1",
+      "role": "primary",
+      "primary": true,
+      "cmd_resp": false,
+      "status": {
+        "connectivity": {
+          "connected": true,
+          "timestamp": 1700000000000
+        }
+      },
+      "config": {
+        "config_version": "2020-03-20",
+        "devices": [
+          {
+            "name": "multicontrol",
+            "params": [
+              {
+                "data_type": "string",
+                "name": "Name",
+                "properties": [
+                  "read",
+                  "write"
+                ],
+                "type": "esp.param.name"
+              },
+              {
+                "data_type": "string",
+                "name": "ip",
+                "properties": [
+                  "read"
+                ],
+                "type": "com.zehnder.ip_addr",
+                "ui_type": "esp.ui.text"
+              },
+              {
+                "data_type": "int",
+                "name": "alarm",
+                "properties": [
+                  "read"
+                ],
+                "type": "com.zehnder.alarm",
+                "ui_type": "esp.ui.text"
+              },
+              {
+                "data_type": "object",
+                "name": "config",
+                "properties": [
+                  "read"
+                ],
+                "type": "com.zehnder.config"
+              },
+              {
+                "data_type": "float",
+                "name": "temp",
+                "properties": [
+                  "read"
+                ],
+                "type": "esp.param.temperature",
+                "ui_type": "esp.ui.text"
+              },
+              {
+                "data_type": "float",
+                "name": "humidity",
+                "properties": [
+                  "read"
+                ],
+                "type": "com.zehnder.humidity"
+              },
+              {
+                "data_type": "int",
+                "name": "season",
+                "properties": [
+                  "read",
+                  "write"
+                ],
+                "type": "com.zehnder.season"
+              },
+              {
+                "data_type": "bool",
+                "name": "season_automatic",
+                "properties": [
+                  "read"
+                ],
+                "type": "com.zehnder.working_mode"
+              },
+              {
+                "bounds": {
+                  "max": 26,
+                  "min": 14,
+                  "step": 0.1
+                },
+                "data_type": "float",
+                "name": "temp_setpoint",
+                "properties": [
+                  "read",
+                  "write"
+                ],
+                "type": "com.zehnder.temp_setpoint"
+              },
+              {
+                "data_type": "bool",
+                "name": "radiant_automatic",
+                "properties": [
+                  "read",
+                  "write"
+                ],
+                "type": "com.zehnder.working_mode",
+                "ui_type": "esp.ui.toggle"
+              },
+              {
+                "data_type": "array",
+                "name": "radiant_schedule",
+                "properties": [
+                  "read",
+                  "write"
+                ],
+                "type": "com.zehnder.radiant_schedule"
+              },
+              {
+                "bounds": {
+                  "max": 3,
+                  "min": -3,
+                  "step": 1
+                },
+                "data_type": "int",
+                "name": "humidity_correction",
+                "properties": [
+                  "read",
+                  "write"
+                ],
+                "type": "com.zehnder.humidity_correction",
+                "ui_type": "esp.ui.slider"
+              },
+              {
+                "data_type": "bool",
+                "name": "dehumidifier",
+                "properties": [
+                  "read"
+                ],
+                "type": "com.zehnder.dehumidifier",
+                "ui_type": "esp.ui.toggle"
+              },
+              {
+                "data_type": "bool",
+                "name": "post_treatment_automatic",
+                "properties": [
+                  "read",
+                  "write"
+                ],
+                "type": "com.zehnder.working_mode",
+                "ui_type": "esp.ui.toggle"
+              },
+              {
+                "data_type": "array",
+                "name": "post_treatment_schedule",
+                "properties": [
+                  "read",
+                  "write"
+                ],
+                "type": "com.zehnder.post_treatment_schedule"
+              },
+              {
+                "data_type": "bool",
+                "name": "radiant_enabled",
+                "properties": [
+                  "read",
+                  "write"
+                ],
+                "type": "com.zehnder.radiant_enable",
+                "ui_type": "esp.ui.toggle"
+              },
+              {
+                "data_type": "bool",
+                "name": "radiant",
+                "properties": [
+                  "read"
+                ],
+                "type": "com.zehnder.radiant",
+                "ui_type": "esp.ui.toggle"
+              }
+            ],
+            "primary": "temp",
+            "type": "esp.device.temperature-sensor"
+          }
+        ],
+        "info": {
+          "fw_version": "2.3.16",
+          "model": "multicontrol",
+          "name": "ESP RainMaker Device",
+          "platform": "esp32s2",
+          "project_name": "multicontrol",
+          "type": "Temperature Sensor"
+        },
+        "node_id": "node_1",
+        "services": []
+      },
+      "params": {
+        "multicontrol": {
+          "Name": "Thermostat node_1",
+          "alarm": 0,
+          "config": {
+            "post_addr": 0,
+            "rad_lines": 3,
+            "unif_cronos_sched": true
+          },
+          "dehumidifier": false,
+          "humidity": 45.9,
+          "humidity_correction": 0,
+          "ip": "<redacted>",
+          "post_treatment_automatic": false,
+          "post_treatment_schedule": [],
+          "radiant": false,
+          "radiant_automatic": false,
+          "radiant_enabled": true,
+          "radiant_schedule": [],
+          "season": 1,
+          "season_automatic": false,
+          "temp": 20,
+          "temp_setpoint": 19
+        }
+      },
+      "node_id": "node_1"
+    },
+    {
+      "id": "node_2",
+      "role": "primary",
+      "primary": true,
+      "cmd_resp": false,
+      "status": {
+        "connectivity": {
+          "connected": true,
+          "timestamp": 1700000000000
+        }
+      },
+      "config": {
+        "config_version": "2020-03-20",
+        "devices": [
+          {
+            "name": "multicontrol",
+            "params": [
+              {
+                "data_type": "string",
+                "name": "Name",
+                "properties": [
+                  "read",
+                  "write"
+                ],
+                "type": "esp.param.name"
+              },
+              {
+                "data_type": "string",
+                "name": "ip",
+                "properties": [
+                  "read"
+                ],
+                "type": "com.zehnder.ip_addr",
+                "ui_type": "esp.ui.text"
+              },
+              {
+                "data_type": "int",
+                "name": "alarm",
+                "properties": [
+                  "read"
+                ],
+                "type": "com.zehnder.alarm",
+                "ui_type": "esp.ui.text"
+              },
+              {
+                "data_type": "object",
+                "name": "config",
+                "properties": [
+                  "read"
+                ],
+                "type": "com.zehnder.config"
+              },
+              {
+                "data_type": "float",
+                "name": "temp",
+                "properties": [
+                  "read"
+                ],
+                "type": "esp.param.temperature",
+                "ui_type": "esp.ui.text"
+              },
+              {
+                "data_type": "float",
+                "name": "humidity",
+                "properties": [
+                  "read"
+                ],
+                "type": "com.zehnder.humidity"
+              },
+              {
+                "data_type": "int",
+                "name": "season",
+                "properties": [
+                  "read",
+                  "write"
+                ],
+                "type": "com.zehnder.season"
+              },
+              {
+                "data_type": "bool",
+                "name": "season_automatic",
+                "properties": [
+                  "read"
+                ],
+                "type": "com.zehnder.working_mode"
+              },
+              {
+                "bounds": {
+                  "max": 26,
+                  "min": 14,
+                  "step": 0.1
+                },
+                "data_type": "float",
+                "name": "temp_setpoint",
+                "properties": [
+                  "read",
+                  "write"
+                ],
+                "type": "com.zehnder.temp_setpoint"
+              },
+              {
+                "data_type": "bool",
+                "name": "radiant_automatic",
+                "properties": [
+                  "read",
+                  "write"
+                ],
+                "type": "com.zehnder.working_mode",
+                "ui_type": "esp.ui.toggle"
+              },
+              {
+                "data_type": "array",
+                "name": "radiant_schedule",
+                "properties": [
+                  "read",
+                  "write"
+                ],
+                "type": "com.zehnder.radiant_schedule"
+              },
+              {
+                "bounds": {
+                  "max": 3,
+                  "min": -3,
+                  "step": 1
+                },
+                "data_type": "int",
+                "name": "humidity_correction",
+                "properties": [
+                  "read",
+                  "write"
+                ],
+                "type": "com.zehnder.humidity_correction",
+                "ui_type": "esp.ui.slider"
+              },
+              {
+                "data_type": "bool",
+                "name": "dehumidifier",
+                "properties": [
+                  "read"
+                ],
+                "type": "com.zehnder.dehumidifier",
+                "ui_type": "esp.ui.toggle"
+              },
+              {
+                "data_type": "bool",
+                "name": "post_treatment_automatic",
+                "properties": [
+                  "read",
+                  "write"
+                ],
+                "type": "com.zehnder.working_mode",
+                "ui_type": "esp.ui.toggle"
+              },
+              {
+                "data_type": "array",
+                "name": "post_treatment_schedule",
+                "properties": [
+                  "read",
+                  "write"
+                ],
+                "type": "com.zehnder.post_treatment_schedule"
+              },
+              {
+                "data_type": "bool",
+                "name": "radiant_enabled",
+                "properties": [
+                  "read",
+                  "write"
+                ],
+                "type": "com.zehnder.radiant_enable",
+                "ui_type": "esp.ui.toggle"
+              },
+              {
+                "data_type": "bool",
+                "name": "radiant",
+                "properties": [
+                  "read"
+                ],
+                "type": "com.zehnder.radiant",
+                "ui_type": "esp.ui.toggle"
+              }
+            ],
+            "primary": "temp",
+            "type": "esp.device.temperature-sensor"
+          }
+        ],
+        "info": {
+          "fw_version": "2.3.16",
+          "model": "multicontrol",
+          "name": "ESP RainMaker Device",
+          "platform": "esp32s2",
+          "project_name": "multicontrol",
+          "type": "Temperature Sensor"
+        },
+        "node_id": "node_2",
+        "services": []
+      },
+      "params": {
+        "multicontrol": {
+          "Name": "Thermostat node_2",
+          "alarm": 0,
+          "config": {
+            "post_addr": 0,
+            "rad_lines": 3,
+            "unif_cronos_sched": true
+          },
+          "dehumidifier": false,
+          "humidity": 47.9,
+          "humidity_correction": 0,
+          "ip": "<redacted>",
+          "post_treatment_automatic": false,
+          "post_treatment_schedule": [],
+          "radiant": false,
+          "radiant_automatic": false,
+          "radiant_enabled": true,
+          "radiant_schedule": [],
+          "season": 1,
+          "season_automatic": false,
+          "temp": 19.1,
+          "temp_setpoint": 19
+        }
+      },
+      "node_id": "node_2"
+    },
+    {
+      "id": "node_3",
+      "role": "primary",
+      "primary": true,
+      "cmd_resp": false,
+      "status": {
+        "connectivity": {
+          "connected": true,
+          "timestamp": 1700000000000
+        }
+      },
+      "config": {
+        "config_version": "2020-03-20",
+        "devices": [
+          {
+            "name": "multicontrol",
+            "params": [
+              {
+                "data_type": "string",
+                "name": "Name",
+                "properties": [
+                  "read",
+                  "write"
+                ],
+                "type": "esp.param.name"
+              },
+              {
+                "data_type": "string",
+                "name": "ip",
+                "properties": [
+                  "read"
+                ],
+                "type": "com.zehnder.ip_addr",
+                "ui_type": "esp.ui.text"
+              },
+              {
+                "data_type": "int",
+                "name": "alarm",
+                "properties": [
+                  "read"
+                ],
+                "type": "com.zehnder.alarm",
+                "ui_type": "esp.ui.text"
+              },
+              {
+                "data_type": "object",
+                "name": "config",
+                "properties": [
+                  "read"
+                ],
+                "type": "com.zehnder.config"
+              },
+              {
+                "data_type": "float",
+                "name": "temp",
+                "properties": [
+                  "read"
+                ],
+                "type": "esp.param.temperature",
+                "ui_type": "esp.ui.text"
+              },
+              {
+                "data_type": "float",
+                "name": "humidity",
+                "properties": [
+                  "read"
+                ],
+                "type": "com.zehnder.humidity"
+              },
+              {
+                "data_type": "int",
+                "name": "season",
+                "properties": [
+                  "read",
+                  "write"
+                ],
+                "type": "com.zehnder.season"
+              },
+              {
+                "data_type": "bool",
+                "name": "season_automatic",
+                "properties": [
+                  "read"
+                ],
+                "type": "com.zehnder.working_mode"
+              },
+              {
+                "bounds": {
+                  "max": 26,
+                  "min": 14,
+                  "step": 0.1
+                },
+                "data_type": "float",
+                "name": "temp_setpoint",
+                "properties": [
+                  "read",
+                  "write"
+                ],
+                "type": "com.zehnder.temp_setpoint"
+              },
+              {
+                "data_type": "bool",
+                "name": "integration_enabled",
+                "properties": [
+                  "read",
+                  "write"
+                ],
+                "type": "com.zehnder.integration_enable",
+                "ui_type": "esp.ui.toggle"
+              },
+              {
+                "data_type": "bool",
+                "name": "integration",
+                "properties": [
+                  "read"
+                ],
+                "type": "com.zehnder.integration",
+                "ui_type": "esp.ui.toggle"
+              },
+              {
+                "bounds": {
+                  "max": 3,
+                  "min": -3,
+                  "step": 1
+                },
+                "data_type": "int",
+                "name": "humidity_correction",
+                "properties": [
+                  "read",
+                  "write"
+                ],
+                "type": "com.zehnder.humidity_correction",
+                "ui_type": "esp.ui.slider"
+              },
+              {
+                "data_type": "bool",
+                "name": "dehumidifier",
+                "properties": [
+                  "read"
+                ],
+                "type": "com.zehnder.dehumidifier",
+                "ui_type": "esp.ui.toggle"
+              },
+              {
+                "data_type": "bool",
+                "name": "post_treatment_automatic",
+                "properties": [
+                  "read",
+                  "write"
+                ],
+                "type": "com.zehnder.working_mode",
+                "ui_type": "esp.ui.toggle"
+              },
+              {
+                "data_type": "array",
+                "name": "post_treatment_schedule",
+                "properties": [
+                  "read",
+                  "write"
+                ],
+                "type": "com.zehnder.post_treatment_schedule"
+              },
+              {
+                "bounds": {
+                  "max": 3,
+                  "min": 1,
+                  "step": 1
+                },
+                "data_type": "int",
+                "name": "fan_speed",
+                "properties": [
+                  "read",
+                  "write"
+                ],
+                "type": "com.zehnder.fan_speed",
+                "ui_type": "esp.ui.slider"
+              },
+              {
+                "bounds": {
+                  "max": 86400,
+                  "min": 600,
+                  "step": 1
+                },
+                "data_type": "int",
+                "name": "fan_boost",
+                "properties": [
+                  "read",
+                  "write"
+                ],
+                "type": "com.zehnder.fan_boost"
+              },
+              {
+                "data_type": "array",
+                "name": "fan_schedule",
+                "properties": [
+                  "read",
+                  "write"
+                ],
+                "type": "com.zehnder.fan_schedule"
+              },
+              {
+                "data_type": "int",
+                "name": "fan_alarm",
+                "properties": [
+                  "read"
+                ],
+                "type": "com.zehnder.fan_alarm",
+                "ui_type": "esp.ui.text"
+              },
+              {
+                "data_type": "bool",
+                "name": "fan_automatic",
+                "properties": [
+                  "read",
+                  "write"
+                ],
+                "type": "com.zehnder.working_mode",
+                "ui_type": "esp.ui.toggle"
+              }
+            ],
+            "primary": "temp",
+            "type": "esp.device.temperature-sensor"
+          }
+        ],
+        "info": {
+          "fw_version": "2.5.0",
+          "model": "multicontrol",
+          "name": "ESP RainMaker Device",
+          "platform": "esp32s2",
+          "project_name": "multicontrol",
+          "type": "Temperature Sensor"
+        },
+        "node_id": "node_3",
+        "services": []
+      },
+      "params": {
+        "multicontrol": {
+          "Name": "Ventilation unit",
+          "alarm": 0,
+          "config": {
+            "post_addr": 25,
+            "rad_lines": 0,
+            "unif_cronos_sched": true
+          },
+          "dehumidifier": false,
+          "fan_alarm": 0,
+          "fan_automatic": false,
+          "fan_boost": 0,
+          "fan_schedule": [],
+          "fan_speed": 1,
+          "humidity": 42.6,
+          "humidity_correction": 0,
+          "integration": false,
+          "integration_enabled": true,
+          "ip": "<redacted>",
+          "post_treatment_automatic": false,
+          "post_treatment_schedule": [],
+          "season": 1,
+          "season_automatic": false,
+          "temp": 20.6,
+          "temp_setpoint": 20
+        }
+      },
+      "node_id": "node_3"
+    }
+  ],
+  "total": 3
+}

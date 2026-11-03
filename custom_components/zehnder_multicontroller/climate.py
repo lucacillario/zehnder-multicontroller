@@ -1,4 +1,5 @@
 """Climate platform for Zehnder Multicontroller."""
+
 from __future__ import annotations
 
 import logging
@@ -9,21 +10,20 @@ from homeassistant.components.climate import ClimateEntity
 from homeassistant.components.climate import ClimateEntityFeature
 from homeassistant.components.climate import HVACMode
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import UnitOfTemperature
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .const import DOMAIN
+from .node_entity import RainmakerNodeEntity
 
 _LOGGER = logging.getLogger(__name__)
 
 DEFAULT_FAN_NAMES = ["Away", "Low", "Medium", "High"]
 
 
-class ZehnderClimate(CoordinatorEntity, ClimateEntity):
+class ZehnderClimate(RainmakerNodeEntity, ClimateEntity):
     def __init__(
         self,
         coordinator: DataUpdateCoordinator,
@@ -38,10 +38,8 @@ class ZehnderClimate(CoordinatorEntity, ClimateEntity):
         self._attr_name = node_name
         self._unique_id = f"{entry_id}_{node_id}_climate"
 
-        try:
-            self._attr_temperature_unit = coordinator.hass.config.units.temperature_unit
-        except AttributeError:
-            self._attr_temperature_unit = "°C"
+        # RainMaker reports Celsius; Home Assistant handles display conversion.
+        self._attr_temperature_unit = UnitOfTemperature.CELSIUS
 
         # Initialize fan names based on fan_speed bounds
         self._fan_names = self._initialize_fan_names()
@@ -83,12 +81,31 @@ class ZehnderClimate(CoordinatorEntity, ClimateEntity):
     def name(self) -> str | None:
         return self._attr_name
 
-    @cached_property
-    def device_info(self) -> DeviceInfo | None:
-        return DeviceInfo(
-            identifiers={(DOMAIN, f"{self._entry_id}_{self._node_id}" )},
-            name=self._node_name,
-            manufacturer="ESP RainMaker",
+    @property
+    def min_temp(self):
+        return (
+            self.coordinator.data.get(self._node_id, {})
+            .get("temp_setpoint", {})
+            .get("bounds", {})
+            .get("min", 7)
+        )
+
+    @property
+    def max_temp(self):
+        return (
+            self.coordinator.data.get(self._node_id, {})
+            .get("temp_setpoint", {})
+            .get("bounds", {})
+            .get("max", 35)
+        )
+
+    @property
+    def target_temperature_step(self):
+        return (
+            self.coordinator.data.get(self._node_id, {})
+            .get("temp_setpoint", {})
+            .get("bounds", {})
+            .get("step", 0.1)
         )
 
     @property
@@ -109,12 +126,16 @@ class ZehnderClimate(CoordinatorEntity, ClimateEntity):
 
     @cached_property
     def hvac_modes(self) -> list[HVACMode]:
+        if "radiant_enabled" not in self.coordinator.data.get(self._node_id, {}):
+            return [HVACMode.AUTO]
         return [HVACMode.HEAT, HVACMode.COOL, HVACMode.OFF]
 
     @property
     def hvac_mode(self) -> HVACMode | None:
         node_data = self.coordinator.data.get(self._node_id, {})
         season = None
+        if "radiant_enabled" not in node_data:
+            return HVACMode.AUTO
         enabled = None
         for param, meta in node_data.items():
             if param.lower() == "season":
@@ -178,7 +199,7 @@ class ZehnderClimate(CoordinatorEntity, ClimateEntity):
         val = node_data["fan_speed"].get("value")
         if val is None:
             return None
-        level = int(val)
+        level = int(val) - int(node_data["fan_speed"].get("bounds", {}).get("min", 0))
 
         if 0 <= level < len(self._fan_names):
             return self._fan_names[level]
@@ -188,46 +209,35 @@ class ZehnderClimate(CoordinatorEntity, ClimateEntity):
         temperature = kwargs.get("temperature")
         if temperature is None:
             return
-        try:
-            await self.coordinator.api.async_set_param(
-                self._node_id, "temp_setpoint", temperature
-            )
-            await self.coordinator.async_request_refresh()
-        except Exception:  # pragma: no cover - runtime dependent
-            _LOGGER.exception("Failed to set temperature on %s", self._node_id)
+        if not self.min_temp <= temperature <= self.max_temp:
+            raise ValueError("Temperature is outside the supported range")
+        await self.async_write_param("temp_setpoint", temperature)
 
     async def async_set_hvac_mode(self, hvac_mode: str) -> None:
+        if hvac_mode not in self.hvac_modes:
+            raise ValueError("Unsupported HVAC mode")
+        if hvac_mode == HVACMode.AUTO:
+            return
         try:
             if hvac_mode == HVACMode.OFF.value:
-                await self.coordinator.api.async_set_param(
-                    self._node_id, "radiant_enabled", False
-                )
+                await self.async_write_param("radiant_enabled", False)
             elif hvac_mode == HVACMode.HEAT.value:
-                await self.coordinator.api.async_set_param(self._node_id, "season", 1)
-                await self.coordinator.api.async_set_param(
-                    self._node_id, "radiant_enabled", True
-                )
+                await self.async_write_param("season", 1)
+                await self.async_write_param("radiant_enabled", True)
             elif hvac_mode == HVACMode.COOL.value:
-                await self.coordinator.api.async_set_param(self._node_id, "season", 2)
-                await self.coordinator.api.async_set_param(
-                    self._node_id, "radiant_enabled", True
-                )
-            await self.coordinator.async_request_refresh()
-        except Exception:  # pragma: no cover - runtime dependent
-            _LOGGER.exception("Failed to set hvac mode on %s", self._node_id)
+                await self.async_write_param("season", 2)
+                await self.async_write_param("radiant_enabled", True)
+        except Exception as err:
+            from homeassistant.exceptions import HomeAssistantError
+
+            raise HomeAssistantError("Failed to set HVAC mode") from err
 
     async def async_set_fan_mode(self, fan_mode: str) -> None:
-        try:
-            if fan_mode not in self._fan_names:
-                _LOGGER.warning("Unknown fan mode: %s", fan_mode)
-                return
-            level = self._fan_names.index(fan_mode)
-            await self.coordinator.api.async_set_param(
-                self._node_id, "fan_speed", level
-            )
-            await self.coordinator.async_request_refresh()
-        except Exception:  # pragma: no cover - runtime dependent
-            _LOGGER.exception("Failed to set fan mode on %s", self._node_id)
+        if fan_mode not in self._fan_names:
+            raise ValueError("Unsupported fan mode")
+        bounds = self.coordinator.data[self._node_id]["fan_speed"].get("bounds", {})
+        level = self._fan_names.index(fan_mode) + int(bounds.get("min", 0))
+        await self.async_write_param("fan_speed", level)
 
 
 async def async_setup_entry(
@@ -246,7 +256,6 @@ async def async_setup_entry(
     _LOGGER.debug("Coordinator data contains %d nodes", len(coordinator.data))
 
     entities: list[ZehnderClimate] = []
-    registry = er.async_get(hass)
 
     for node_id, params in coordinator.data.items():
         _LOGGER.debug("Checking node %s for climate entity creation", node_id)
@@ -254,16 +263,6 @@ async def async_setup_entry(
 
         if "temp" not in params:
             _LOGGER.debug("Node %s does not have 'temp' parameter, skipping", node_id)
-            continue
-
-        unique_id = f"{entry.entry_id}_{node_id}_climate"
-
-        if registry.async_get_entity_id("climate", DOMAIN, unique_id) is not None:
-            _LOGGER.debug(
-                "Skipping climate entity for node %s because unique_id %s is already registered",
-                node_id,
-                unique_id,
-            )
             continue
 
         node_name = params.get("Name", {}).get("value", node_id)

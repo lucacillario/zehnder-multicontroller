@@ -1,4 +1,5 @@
 """Tests for the config flow validation logic."""
+
 from __future__ import annotations
 
 import pytest
@@ -10,7 +11,7 @@ async def test_validate_input_success(monkeypatch, hass, DummyAPI):
     """validate_input should return title when connection succeeds."""
     # Use shared DummyAPI test class
     monkeypatch.setattr(
-        "custom_components.zehnder_multicontroller.config_flow.RainmakerAPI", DummyAPI
+        "custom_components.zehnder_multicontroller.api.RainmakerAPI", DummyAPI
     )
 
     info = await validate_input(hass, {"host": "h", "username": "u", "password": "p"})
@@ -20,6 +21,9 @@ async def test_validate_input_success(monkeypatch, hass, DummyAPI):
 @pytest.mark.asyncio
 async def test_validate_input_auth_error(monkeypatch, hass):
     class BadAPI:
+        async def async_close(self):
+            pass
+
         def __init__(self, hass, host, username, password):
             pass
 
@@ -27,7 +31,7 @@ async def test_validate_input_auth_error(monkeypatch, hass):
             raise Exception("auth")
 
     monkeypatch.setattr(
-        "custom_components.zehnder_multicontroller.config_flow.RainmakerAPI", BadAPI
+        "custom_components.zehnder_multicontroller.api.RainmakerAPI", BadAPI
     )
 
     with pytest.raises(Exception):

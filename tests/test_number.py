@@ -1,4 +1,5 @@
 """Unit tests for number platform."""
+
 from __future__ import annotations
 
 import pytest
@@ -13,7 +14,7 @@ async def test_number_async_set_native_value(DummyCoordinator, DummyAPI):
     data = {
         "n1": {
             "Name": {"value": "Node One"},
-            "setpoint": {"data_type": "number", "properties": ["write"], "value": 2},
+            "setpoint": {"data_type": "float", "properties": ["write"], "value": 2},
         }
     }
 
@@ -56,7 +57,7 @@ async def test_async_setup_entry_creates_numbers(DummyCoordinator):
             "Name": {"value": "Node One"},
             "config": {"value": "ignore"},
             "num": {
-                "data_type": "number",
+                "data_type": "float",
                 "properties": ["write"],
                 "value": 1,
                 "bounds": {"min": 0, "max": 5},

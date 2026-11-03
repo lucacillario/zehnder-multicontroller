@@ -1,145 +1,60 @@
-"""Tests for integration setup/migration/unload flows."""
-from __future__ import annotations
+"""Integration lifecycle regression tests."""
 
-import importlib
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
+from custom_components.zehnder_multicontroller import async_setup_entry
+from custom_components.zehnder_multicontroller import async_unload_entry
 from custom_components.zehnder_multicontroller.const import DOMAIN
-from custom_components.zehnder_multicontroller.const import VERSION
-from pytest_homeassistant_custom_component.common import MockConfigEntry
-
-integ = importlib.import_module("custom_components.zehnder_multicontroller")
-
-
-class DummyEntity:
-    def __init__(self, entity_id, config_entry_id, domain):
-        self.entity_id = entity_id
-        self.config_entry_id = config_entry_id
-        self.domain = domain
+from homeassistant.exceptions import ConfigEntryNotReady
 
 
 @pytest.mark.asyncio
-async def test_async_migrate_entry_removes_climate(monkeypatch):
-    # Build a fake registry with mixed entities
-    reg = type("R", (), {})()
-    reg.entities = {
-        "climate.foo": DummyEntity("climate.foo", "e1", "climate"),
-        "sensor.bar": DummyEntity("sensor.bar", "e1", "sensor"),
-    }
+async def test_failed_unload_preserves_runtime():
+    api = SimpleNamespace(async_close=AsyncMock())
+    runtime = {"api": api}
+    hass = SimpleNamespace(
+        data={DOMAIN: {"entry": runtime}},
+        config_entries=SimpleNamespace(
+            async_unload_platforms=AsyncMock(return_value=False)
+        ),
+    )
+    assert not await async_unload_entry(hass, SimpleNamespace(entry_id="entry"))
+    assert hass.data[DOMAIN]["entry"] is runtime
+    api.async_close.assert_not_awaited()
 
-    removed = []
 
-    def async_remove(entity_id):
-        removed.append(entity_id)
-
-    reg.async_remove = async_remove
-
+@pytest.mark.asyncio
+async def test_setup_login_failure_closes_client(monkeypatch):
+    api = SimpleNamespace(
+        async_connect=AsyncMock(side_effect=RuntimeError("network")),
+        async_close=AsyncMock(),
+    )
     monkeypatch.setattr(
-        "homeassistant.helpers.entity_registry.async_get", lambda hass: reg
+        "custom_components.zehnder_multicontroller.api.RainmakerAPI", lambda *args: api
     )
-
-    class DummyHass:
-        def __init__(self):
-            self.config_entries = type("C", (), {})()
-
-        config_entries = None
-
-    hass = DummyHass()
-
-    class Entry:
-        def __init__(self):
-            self.entry_id = "e1"
-            self.data = {"integration_version": "0.0.0"}
-
-    entry = Entry()
-
-    # Monkeypatch async_update_entry so we can observe it's called
-    called = {}
-
-    def async_update_entry(*args, **kwargs):
-        # handle being bound as a method; accept positional or keyword 'data'
-        if "data" in kwargs:
-            called["updated"] = kwargs["data"]
-        elif len(args) >= 2:
-            called["updated"] = args[1]
-        else:
-            called["updated"] = None
-
-    hass.config_entries = type("C", (), {"async_update_entry": async_update_entry})()
-
-    # Call the coroutine
-    await integ.async_migrate_entry(hass, entry)
-
-    assert "climate.foo" in removed
-    assert called.get("updated") is not None
-    assert called["updated"].get("integration_version") == VERSION
+    hass = SimpleNamespace(data={})
+    with pytest.raises(ConfigEntryNotReady):
+        await async_setup_entry(hass, SimpleNamespace(entry_id="entry", data={}))
+    api.async_close.assert_awaited_once()
+    assert DOMAIN not in hass.data
 
 
-@pytest.mark.asyncio
-async def test_async_setup_and_unload(monkeypatch):
-    # Prepare a fake RainmakerAPI that connects and a simple coordinator
-    class FakeAPI:
-        def __init__(self, *args, **kwargs):
-            pass
-
-        async def async_connect(self):
-            return None
-
-    class FakeCoordinator:
-        def __init__(self, hass, api, entry):
-            self.data = {}
-
-        async def async_config_entry_first_refresh(self):
-            return None
-
-    # Prevent migration from touching the real entity registry
-    async def _noop_migrate(hass, entry):
-        return None
-
-    monkeypatch.setattr(integ, "async_migrate_entry", _noop_migrate)
-
-    # The async_setup_entry performs local imports; insert fake submodules
-    import sys
-    import types
-
-    api_mod = types.ModuleType("custom_components.zehnder_multicontroller.api")
-    api_mod.RainmakerAPI = FakeAPI
-    coord_mod = types.ModuleType(
-        "custom_components.zehnder_multicontroller.coordinator"
+async def test_initial_refresh_failure_closes_client(monkeypatch):
+    api = SimpleNamespace(async_connect=AsyncMock(), async_close=AsyncMock())
+    coordinator = SimpleNamespace(
+        async_config_entry_first_refresh=AsyncMock(side_effect=ConfigEntryNotReady)
     )
-    coord_mod.RainmakerCoordinator = FakeCoordinator
-    sys.modules["custom_components.zehnder_multicontroller.api"] = api_mod
-    sys.modules["custom_components.zehnder_multicontroller.coordinator"] = coord_mod
-
-    class DummyHass:
-        def __init__(self):
-            self.data = {}
-            self.config_entries = type("C", (), {})()
-
-        async def async_forward(self, entry, platforms):
-            return None
-
-    hass = DummyHass()
-
-    # stub config_entries behaviors used in async_setup_entry/unload
-    async def _forward(entry, platforms):
-        return None
-
-    async def _unload(entry, platforms):
-        return True
-
-    hass.config_entries.async_forward_entry_setups = _forward
-    hass.config_entries.async_unload_platforms = _unload
-
-    # include integration_version so migration is skipped inside setup
-    entry = MockConfigEntry(
-        domain=DOMAIN, data={"host": "h", "integration_version": VERSION}, entry_id="e1"
+    monkeypatch.setattr(
+        "custom_components.zehnder_multicontroller.api.RainmakerAPI", lambda *args: api
     )
-
-    result = await integ.async_setup_entry(hass, entry)
-    assert result is True
-    assert DOMAIN in hass.data
-
-    unloaded = await integ.async_unload_entry(hass, entry)
-    assert unloaded is True
-    assert entry.entry_id not in hass.data.get(DOMAIN, {})
+    monkeypatch.setattr(
+        "custom_components.zehnder_multicontroller.coordinator.RainmakerCoordinator",
+        lambda *args: coordinator,
+    )
+    hass = SimpleNamespace(data={})
+    with pytest.raises(ConfigEntryNotReady):
+        await async_setup_entry(hass, SimpleNamespace(entry_id="entry", data={}))
+    api.async_close.assert_awaited_once()
+    assert DOMAIN not in hass.data

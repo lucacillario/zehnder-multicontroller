@@ -1,4 +1,5 @@
 """Adds config flow for Zehnder Multicontroller."""
+
 from __future__ import annotations
 
 import logging
@@ -11,8 +12,8 @@ from homeassistant.const import CONF_HOST
 from homeassistant.const import CONF_PASSWORD
 from homeassistant.const import CONF_USERNAME
 from homeassistant.core import HomeAssistant
-from .const import DOMAIN
 
+from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -31,7 +32,10 @@ async def validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dict[str,
     from .api import RainmakerAPI
 
     api = RainmakerAPI(hass, data[CONF_HOST], data[CONF_USERNAME], data[CONF_PASSWORD])
-    await api.async_connect()
+    try:
+        await api.async_connect()
+    finally:
+        await api.async_close()
 
     return {"title": "Zehnder Multicontroller"}
 

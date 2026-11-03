@@ -1,4 +1,5 @@
 """Zehnder Multicontroller integration (custom_component for HACS)."""
+
 from __future__ import annotations
 
 import logging
@@ -40,13 +41,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await api.async_connect()
         _LOGGER.info("Successfully connected to Rainmaker API")
     except Exception as err:
+        await api.async_close()
         _LOGGER.error("Failed to connect to Rainmaker: %s", err)
         raise ConfigEntryNotReady from err
 
     coordinator = RainmakerCoordinator(hass, api, entry)
     # Fetch initial data so platforms have data when they are first added
     _LOGGER.debug("Fetching initial data from coordinator...")
-    await coordinator.async_config_entry_first_refresh()
+    try:
+        await coordinator.async_config_entry_first_refresh()
+    except Exception:
+        await api.async_close()
+        raise
     _LOGGER.debug("Initial data fetched: %d nodes found", len(coordinator.data))
 
     # Store runtime-only references
@@ -69,5 +75,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         # Remove runtime references if they exist
         domain_data = hass.data.get(DOMAIN)
         if domain_data and entry.entry_id in domain_data:
+            await domain_data[entry.entry_id]["api"].async_close()
             domain_data.pop(entry.entry_id)
     return unload_ok

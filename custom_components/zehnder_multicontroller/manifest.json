@@ -6,11 +6,11 @@
   ],
   "config_flow": true,
   "dependencies": [],
-  "documentation": "https://github.com/morphiumdeus/zehnder-multicontroller",
+  "documentation": "https://github.com/lucacillario/zehnder-multicontroller",
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/morphiumdeus/zehnder-multicontroller/issues",
+  "issue_tracker": "https://github.com/lucacillario/zehnder-multicontroller/issues",
   "requirements": [
-    "rainmaker-http"
+    "rainmaker-http==0.0.3"
   ],
-  "version": "0.2.4"
+  "version": "0.2.5rc1"
 }

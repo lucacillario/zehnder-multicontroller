@@ -1,4 +1,5 @@
 """Switch platform for Zehnder Multicontroller."""
+
 from __future__ import annotations
 
 import logging
@@ -8,17 +9,16 @@ from typing import Any
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .const import DOMAIN
+from .node_entity import RainmakerNodeEntity
 
 _LOGGER = logging.getLogger(__name__)
 
 
-class RainmakerParamSwitch(CoordinatorEntity, SwitchEntity):
+class RainmakerParamSwitch(RainmakerNodeEntity, SwitchEntity):
     def __init__(
         self,
         coordinator: DataUpdateCoordinator,
@@ -49,41 +49,11 @@ class RainmakerParamSwitch(CoordinatorEntity, SwitchEntity):
         value = params.get(self._param, {}).get("value")
         return bool(value) if value is not None else None
 
-    @cached_property
-    def device_info(self) -> DeviceInfo | None:
-        return DeviceInfo(
-            identifiers={(DOMAIN, f"{self._entry_id}_{self._node_id}" )},
-            name=self._node_name,
-            manufacturer="ESP RainMaker",
-        )
-
     async def async_turn_on(self, **kwargs: Any) -> None:
-        try:
-            await self.hass.data[DOMAIN][self._entry_id][
-                "coordinator"
-            ].api.async_set_param(self._node_id, self._param, True)
-        except Exception:  # pragma: no cover - surface errors to logs
-            _LOGGER.exception(
-                "Error turning on %s on node %s", self._param, self._node_id
-            )
-        finally:
-            await self.hass.data[DOMAIN][self._entry_id][
-                "coordinator"
-            ].async_request_refresh()
+        await self.async_write_param(self._param, True)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        try:
-            await self.hass.data[DOMAIN][self._entry_id][
-                "coordinator"
-            ].api.async_set_param(self._node_id, self._param, False)
-        except Exception:  # pragma: no cover - surface errors to logs
-            _LOGGER.exception(
-                "Error turning off %s on node %s", self._param, self._node_id
-            )
-        finally:
-            await self.hass.data[DOMAIN][self._entry_id][
-                "coordinator"
-            ].async_request_refresh()
+        await self.async_write_param(self._param, False)
 
 
 async def async_setup_entry(

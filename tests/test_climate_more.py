@@ -50,8 +50,8 @@ async def test_hvac_mode_and_temperatures(DummyCoordinator):
     data2 = {
         "n2": {
             "temp": {"value": 18},
-            "radiant_enabled": {"value": True},
-            "season": {"value": 1},
+            "radiant_enabled": {"value": True, "properties": ["write"]},
+            "season": {"value": 1, "properties": ["write"]},
         }
     }
     c2 = ZehnderClimate(DummyCoordinator(data2), "eid", "n2", "N2")
@@ -60,8 +60,8 @@ async def test_hvac_mode_and_temperatures(DummyCoordinator):
     data3 = {
         "n3": {
             "temp": {"value": 18},
-            "radiant_enabled": {"value": True},
-            "season": {"value": 2},
+            "radiant_enabled": {"value": True, "properties": ["write"]},
+            "season": {"value": 2, "properties": ["write"]},
         }
     }
     c3 = ZehnderClimate(DummyCoordinator(data3), "eid", "n3", "N3")
@@ -70,8 +70,8 @@ async def test_hvac_mode_and_temperatures(DummyCoordinator):
     data4 = {
         "n4": {
             "temp": {"value": 18},
-            "radiant_enabled": {"value": True},
-            "season": {"value": 99},
+            "radiant_enabled": {"value": True, "properties": ["write"]},
+            "season": {"value": 99, "properties": ["write"]},
         }
     }
     c4 = ZehnderClimate(DummyCoordinator(data4), "eid", "n4", "N4")
@@ -90,7 +90,8 @@ async def test_supported_features_and_setters(DummyCoordinator, DummyAPI):
                 "properties": ["write"],
                 "bounds": {"min": 0, "max": 3},
             },
-            "radiant_enabled": {"value": True},
+            "radiant_enabled": {"value": True, "properties": ["write"]},
+            "season": {"value": 1, "properties": ["write"]},
         }
     }
     coord = DummyCoordinator(data)
@@ -123,7 +124,8 @@ async def test_supported_features_and_setters(DummyCoordinator, DummyAPI):
 
     # Test async_set_fan_mode unknown does nothing
     api.async_set_param.reset_mock()
-    await c.async_set_fan_mode("NotARealMode")
+    with pytest.raises(ValueError):
+        await c.async_set_fan_mode("NotARealMode")
     api.async_set_param.assert_not_called()
 
 
@@ -177,7 +179,7 @@ def test_unique_name_deviceinfo_and_setters_none(DummyCoordinator, DummyAPI):
     assert c.unique_id == "eid_n_climate"
     assert c.name == "NodeName"
     di = c.device_info
-    assert ("zehnder_multicontroller", "n") in di["identifiers"]
+    assert ("zehnder_multicontroller", "eid_n") in di["identifiers"]
 
     # Calling async_set_temperature with no temperature should be a no-op
     import asyncio
@@ -207,7 +209,7 @@ def test_async_setup_entry_skips_node_without_temp(monkeypatch, DummyCoordinator
             return None
 
     monkeypatch.setattr(
-        "custom_components.zehnder_multicontroller.climate.er.async_get",
+        "homeassistant.helpers.entity_registry.async_get",
         lambda hass: Reg(),
     )
 
@@ -343,7 +345,7 @@ def test_async_setup_entry_creates_and_skips(monkeypatch, DummyCoordinator):
             return None
 
     monkeypatch.setattr(
-        "custom_components.zehnder_multicontroller.climate.er.async_get",
+        "homeassistant.helpers.entity_registry.async_get",
         lambda hass: Reg(),
     )
 
@@ -367,11 +369,11 @@ def test_async_setup_entry_creates_and_skips(monkeypatch, DummyCoordinator):
             return "climate.zehnder_multicontroller_eid_nodea_climate"
 
     monkeypatch.setattr(
-        "custom_components.zehnder_multicontroller.climate.er.async_get",
+        "homeassistant.helpers.entity_registry.async_get",
         lambda hass: Reg2(),
     )
 
     asyncio.get_event_loop().run_until_complete(
         awaitable(fake, type("E", (), {"entry_id": "eid"})(), add)
     )
-    assert len(added) == 0
+    assert len(added) == 1

@@ -1,4 +1,5 @@
 """Extra unit tests for the Rainmaker API adapter."""
+
 from __future__ import annotations
 
 import pytest
@@ -13,6 +14,9 @@ from custom_components.zehnder_multicontroller.api import RainmakerError
 @pytest.mark.asyncio
 async def test_async_connect_success(monkeypatch):
     class DummyClient:
+        async def close(self):
+            pass
+
         def __init__(self, host):
             self.host = host
 
@@ -29,6 +33,9 @@ async def test_async_connect_success(monkeypatch):
 @pytest.mark.asyncio
 async def test_async_connect_network_error(monkeypatch):
     class DummyClient:
+        async def close(self):
+            pass
+
         def __init__(self, host):
             pass
 
@@ -45,6 +52,9 @@ async def test_async_connect_network_error(monkeypatch):
 @pytest.mark.asyncio
 async def test_async_connect_auth_error(monkeypatch):
     class DummyClient:
+        async def close(self):
+            pass
+
         def __init__(self, host):
             pass
 
@@ -160,7 +170,7 @@ async def test_async_set_param_client_raises():
 @pytest.mark.asyncio
 async def test_async_close_handles_error():
     class Client:
-        async def async_close(self):
+        async def close(self):
             raise ClientError("close fail")
 
     api = RainmakerAPI(None, "h", "u", "p")

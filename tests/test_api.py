@@ -1,4 +1,5 @@
 """Unit tests for the Rainmaker API adapter."""
+
 from __future__ import annotations
 
 import asyncio
@@ -31,7 +32,7 @@ class DummyClient:
     async def async_set_params(self, batch):
         return [{"node_id": batch[0]["node_id"], "status": "success"}]
 
-    async def async_close(self):
+    async def close(self):
         self._closed = True
 
 
@@ -74,7 +75,7 @@ async def test_async_get_nodes_wrong_format(monkeypatch):
         async def async_get_nodes(self, node_details: bool = False) -> dict:
             return {"unexpected": []}
 
-        async def async_close(self):
+        async def close(self):
             return None
 
     monkeypatch.setattr(api_module, "RainmakerClient", BadClient)

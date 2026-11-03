@@ -1,4 +1,5 @@
 """Number platform for Zehnder Multicontroller."""
+
 from __future__ import annotations
 
 import logging
@@ -7,18 +8,16 @@ from functools import cached_property
 from homeassistant.components.number import NumberEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .const import DOMAIN
-
+from .node_entity import RainmakerNodeEntity
 
 _LOGGER = logging.getLogger(__name__)
 
 
-class RainmakerParamNumber(CoordinatorEntity, NumberEntity):
+class RainmakerParamNumber(RainmakerNodeEntity, NumberEntity):
     def __init__(
         self,
         coordinator: DataUpdateCoordinator,
@@ -37,10 +36,8 @@ class RainmakerParamNumber(CoordinatorEntity, NumberEntity):
         self._unique_id = f"{entry_id}_{node_id}_{param}"
         # Set bounds from metadata
         if bounds and isinstance(bounds, dict):
-            if float(bounds.get("min")) == 20.0:
-                bounds["min"] = 18.0  # adjust min temp to 18C
-            self._attr_native_min_value = bounds.get("min")
-            self._attr_native_max_value = bounds.get("max")
+            self._attr_native_min_value = bounds.get("min", 0)
+            self._attr_native_max_value = bounds.get("max", 100)
             self._attr_native_step = bounds.get("step", 1)
 
     @cached_property
@@ -56,28 +53,8 @@ class RainmakerParamNumber(CoordinatorEntity, NumberEntity):
         params = self.coordinator.data.get(self._node_id, {})
         return params.get(self._param, {}).get("value")
 
-    @cached_property
-    def device_info(self) -> DeviceInfo | None:
-        return DeviceInfo(
-            identifiers={(DOMAIN, f"{self._entry_id}_{self._node_id}" )},
-            name=self._node_name,
-            manufacturer="ESP RainMaker",
-        )
-
     async def async_set_native_value(self, value: float) -> None:
-        await self.hass.async_add_executor_job(lambda: None)
-        try:
-            await self.hass.data[DOMAIN][self._entry_id][
-                "coordinator"
-            ].api.async_set_param(self._node_id, self._param, value)
-        except Exception:  # pragma: no cover - surface errors to logs
-            _LOGGER.exception(
-                "Error setting param %s on node %s", self._param, self._node_id
-            )
-        finally:
-            await self.hass.data[DOMAIN][self._entry_id][
-                "coordinator"
-            ].async_request_refresh()
+        await self.async_write_param(self._param, value)
 
 
 async def async_setup_entry(
@@ -97,9 +74,9 @@ async def async_setup_entry(
             # Skip schedules, config, and Name parameters
             if param == "Name" or param == "config" or "schedule" in param.lower():
                 continue
-            if (
-                "write" in meta.get("properties", [])
-                and meta.get("data_type") != "bool"
+            if "write" in meta.get("properties", []) and meta.get("data_type") in (
+                "int",
+                "float",
             ):
                 bounds = meta.get("bounds")
                 entity = RainmakerParamNumber(

@@ -1,4 +1,5 @@
 """Global fixtures for Zehnder Multicontroller integration."""
+
 from unittest.mock import patch
 
 import pytest
@@ -107,6 +108,7 @@ def fixture_dummy_coordinator():
                 first = args[0]
                 if isinstance(first, dict):
                     data = first
+            self.last_update_success = True
             self.data = data or {}
             self.async_request_refresh = AsyncMock()
             self.api = None

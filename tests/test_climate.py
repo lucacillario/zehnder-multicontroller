@@ -1,4 +1,5 @@
 """Unit tests for climate platform behavior."""
+
 from __future__ import annotations
 
 import pytest
@@ -39,8 +40,8 @@ async def test_temperature_and_modes_and_setters(DummyCoordinator, DummyAPI):
                 "properties": ["write"],
                 "bounds": {"min": 0, "max": 3},
             },
-            "season": {"value": 1},
-            "radiant_enabled": {"value": True},
+            "season": {"value": 1, "properties": ["write"]},
+            "radiant_enabled": {"value": True, "properties": ["write"]},
         }
     }
 
@@ -71,7 +72,8 @@ async def test_temperature_and_modes_and_setters(DummyCoordinator, DummyAPI):
     coord.async_request_refresh.assert_awaited()
 
     # set fan mode to an invalid value should not call API
-    await ent.async_set_fan_mode("invalid")
+    with pytest.raises(ValueError):
+        await ent.async_set_fan_mode("invalid")
     # set to a valid fan mode
     valid = ent.fan_modes[0]
     await ent.async_set_fan_mode(valid)

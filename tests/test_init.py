@@ -1,4 +1,5 @@
 """Tests for integration setup/unload helpers (focused unit tests)."""
+
 from __future__ import annotations
 
 import pytest
@@ -52,23 +53,6 @@ async def test_setup_and_unload_entry_creates_hass_data(
 
     monkeypatch.setattr(
         hass.config_entries, "async_forward_entry_setups", AsyncMock(return_value=None)
-    )
-
-    # Stub the entity registry getter used by the integration migration
-    # helper so it does not try to access HomeAssistant internals like
-    # the event bus or storage manager during this unit test.
-    from types import SimpleNamespace
-    import importlib
-
-    mod = importlib.import_module("custom_components.zehnder_multicontroller")
-    monkeypatch.setattr(
-        mod,
-        "er",
-        SimpleNamespace(
-            async_get=lambda hass: SimpleNamespace(
-                entities={}, async_remove=lambda eid: None
-            )
-        ),
     )
 
     from custom_components.zehnder_multicontroller.const import VERSION

@@ -1,4 +1,5 @@
 """API adapter for Rainmaker cloud API."""
+
 from __future__ import annotations
 
 import logging
@@ -7,6 +8,7 @@ from typing import cast
 
 from aiohttp import ClientError
 from rainmaker_http.client import RainmakerClient
+from rainmaker_http.exceptions import RainmakerConnectionError as ClientConnectionError
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -52,7 +54,7 @@ class RainmakerAPI:
         """Close any resources held by the adapter."""
         if self._client is not None:
             try:
-                await self._client.async_close()
+                await self._client.close()
             except (
                 ClientError,
                 RuntimeError,
@@ -68,12 +70,13 @@ class RainmakerAPI:
             _LOGGER.debug("Initializing RainmakerClient with host: %s", self.host)
             client = RainmakerClient(self.host)
             self._client = client
-            _LOGGER.debug("Attempting login with username: %s", self.username)
             await client.async_login(self.username, self.password)
-        except ClientError as err:
+        except (ClientError, ClientConnectionError) as err:
+            await self.async_close()
             _LOGGER.error("Network error during rainmaker login: %s", err)
             raise RainmakerConnectionError("Network error") from err
         except Exception as err:
+            await self.async_close()
             _LOGGER.error(
                 "Authentication/login failed: %s (type: %s)", err, type(err).__name__
             )
@@ -129,14 +132,13 @@ class RainmakerAPI:
                 "API response missing node_details. Keys present: %s",
                 list(data.keys()) if isinstance(data, dict) else type(data),
             )
-            raise RainmakerError(f"Wrong data format for nodes: {data}")
+            raise RainmakerError("Wrong data format for nodes")
 
         _LOGGER.debug("Found %d node(s) in response", len(data.get("node_details", [])))
         return data
 
     async def async_set_param(self, node_id: str, param: str, value: Any) -> None:
-        if not self._connected:
-            raise RainmakerConnectionError("Not connected")
+        await self._ensure_connection()
 
         payload = {self._service_name: {param: value}}
 
@@ -148,10 +150,22 @@ class RainmakerAPI:
             _LOGGER.debug("Failed to set param via rainmaker client: %s", err)
             raise RainmakerError("Failed to set param") from err
 
-        if isinstance(result, list):
-            for res in result:
-                if res.get("node_id") == node_id and res.get("status") != "success":
-                    raise RainmakerError(f"Failed to set param: {res}")
+        if (
+            not isinstance(result, list)
+            or not any(
+                isinstance(res, dict)
+                and res.get("node_id") == node_id
+                and res.get("status") == "success"
+                for res in result
+            )
+            or any(
+                isinstance(res, dict)
+                and res.get("node_id") == node_id
+                and res.get("status") != "success"
+                for res in result
+            )
+        ):
+            raise RainmakerError("Parameter update was not acknowledged")
 
     @property
     def is_connected(self) -> bool:

@@ -1,4 +1,5 @@
 """Binary sensor platform for Zehnder Multicontroller."""
+
 from __future__ import annotations
 
 import logging
@@ -7,17 +8,16 @@ from functools import cached_property
 from homeassistant.components.binary_sensor import BinarySensorEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .const import DOMAIN
+from .node_entity import RainmakerNodeEntity
 
 _LOGGER = logging.getLogger(__name__)
 
 
-class RainmakerParamBinarySensor(CoordinatorEntity, BinarySensorEntity):
+class RainmakerParamBinarySensor(RainmakerNodeEntity, BinarySensorEntity):
     def __init__(
         self,
         coordinator: DataUpdateCoordinator,
@@ -47,14 +47,6 @@ class RainmakerParamBinarySensor(CoordinatorEntity, BinarySensorEntity):
         params = self.coordinator.data.get(self._node_id, {})
         value = params.get(self._param, {}).get("value")
         return bool(value) if value is not None else None
-
-    @cached_property
-    def device_info(self) -> DeviceInfo | None:
-        return DeviceInfo(
-            identifiers={(DOMAIN, f"{self._entry_id}_{self._node_id}")},
-            name=self._node_name,
-            manufacturer="ESP RainMaker",
-        )
 
 
 async def async_setup_entry(

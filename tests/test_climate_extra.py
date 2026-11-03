@@ -1,4 +1,5 @@
 """Additional tests for climate platform to increase coverage."""
+
 from __future__ import annotations
 
 import pytest
@@ -28,8 +29,8 @@ def test_hvac_mode_variants(DummyCoordinator):
         "n1": {
             "Name": {"value": "Node"},
             "temp": {"value": 20},
-            "radiant_enabled": {"value": True},
-            "season": {"value": 1},
+            "radiant_enabled": {"value": True, "properties": ["write"]},
+            "season": {"value": 1, "properties": ["write"]},
         }
     }
     coord = DummyCoordinator(data)
@@ -41,7 +42,7 @@ def test_hvac_mode_variants(DummyCoordinator):
         "n1": {
             "Name": {"value": "Node"},
             "temp": {"value": 20},
-            "radiant_enabled": {"value": True},
+            "radiant_enabled": {"value": True, "properties": ["write"]},
             "season": {"value": 2},
         }
     }
@@ -144,8 +145,8 @@ async def test_async_setters_and_features(DummyCoordinator, DummyAPI):
                 "properties": ["write"],
                 "bounds": {"min": 0, "max": 3},
             },
-            "season": {"value": 1},
-            "radiant_enabled": {"value": True},
+            "season": {"value": 1, "properties": ["write"]},
+            "radiant_enabled": {"value": True, "properties": ["write"]},
         }
     }
     coord = DummyCoordinator(data)
@@ -170,7 +171,8 @@ async def test_async_setters_and_features(DummyCoordinator, DummyAPI):
     coord.async_request_refresh.assert_awaited()
 
     # async_set_fan_mode invalid then valid
-    await ent.async_set_fan_mode("invalid")
+    with pytest.raises(ValueError):
+        await ent.async_set_fan_mode("invalid")
     await ent.async_set_fan_mode(ent.fan_modes[0])
     coord.async_request_refresh.assert_awaited()
 
@@ -205,7 +207,7 @@ async def test_async_setup_entry_registry_behavior(DummyCoordinator, monkeypatch
         "homeassistant.helpers.entity_registry.async_get", lambda hass: Reg()
     )
     await async_setup_entry(hass, entry, add)
-    assert len(added) == 0
+    assert len(added) == 1
 
     # Case 2: registry returns None -> create entity
     class Reg2:

@@ -1,4 +1,5 @@
 """Unit tests for RainmakerCoordinator."""
+
 from __future__ import annotations
 
 import pytest
@@ -13,7 +14,9 @@ async def test_coordinator_success(hass, DummyAPI):
             {
                 "id": "n1",
                 "params": {"multicontrol": {"p1": 1}},
-                "config": {"devices": [{"params": [{"name": "p1"}]}]},
+                "config": {
+                    "devices": [{"name": "multicontrol", "params": [{"name": "p1"}]}]
+                },
             }
         ]
     }

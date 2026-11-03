@@ -1,4 +1,5 @@
 """Sensor platform for Zehnder Multicontroller."""
+
 from __future__ import annotations
 
 import logging
@@ -7,19 +8,19 @@ from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.components.sensor import SensorEntity
+from homeassistant.components.sensor import SensorStateClass
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .const import DOMAIN
+from .node_entity import RainmakerNodeEntity
 
 _LOGGER = logging.getLogger(__name__)
 
 
-class RainmakerParamSensor(CoordinatorEntity, SensorEntity):
+class RainmakerParamSensor(RainmakerNodeEntity, SensorEntity):
     def __init__(
         self,
         coordinator: DataUpdateCoordinator,
@@ -51,14 +52,6 @@ class RainmakerParamSensor(CoordinatorEntity, SensorEntity):
         params = self.coordinator.data.get(self._node_id, {})
         return params.get(self._param, {}).get("value")
 
-    @cached_property
-    def device_info(self) -> DeviceInfo | None:
-        return DeviceInfo(
-            identifiers={(DOMAIN, f"{self._entry_id}_{self._node_id}" )},
-            name=self._node_name,
-            manufacturer="ESP RainMaker",
-        )
-
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
@@ -86,8 +79,11 @@ async def async_setup_entry(
                 if "temp" in param.lower():
                     entity._attr_native_unit_of_measurement = "°C"
                     entity._attr_device_class = SensorDeviceClass.TEMPERATURE
+                    entity._attr_state_class = SensorStateClass.MEASUREMENT
                 elif "humidity" in param.lower():
                     entity._attr_device_class = SensorDeviceClass.HUMIDITY
+                    entity._attr_native_unit_of_measurement = "%"
+                    entity._attr_state_class = SensorStateClass.MEASUREMENT
 
                 entities.append(entity)
 
