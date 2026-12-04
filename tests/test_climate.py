@@ -2,9 +2,49 @@
 
 from __future__ import annotations
 
+import importlib.util
+
 import pytest
+from homeassistant.components.climate import ClimateEntity
+from custom_components.zehnder_multicontroller import climate as climate_module
 from custom_components.zehnder_multicontroller.climate import DEFAULT_FAN_NAMES
 from custom_components.zehnder_multicontroller.climate import ZehnderClimate
+
+
+@pytest.mark.parametrize("native_api", [False, True])
+async def test_native_temperature_api(DummyCoordinator, monkeypatch, native_api):
+    """Exercise both class-definition paths without reloading the live module."""
+    if native_api:
+        monkeypatch.setattr(
+            ClimateEntity,
+            "native_current_temperature",
+            property(lambda self: None),
+            raising=False,
+        )
+    else:
+        monkeypatch.delattr(ClimateEntity, "native_current_temperature", raising=False)
+    spec = importlib.util.spec_from_file_location(
+        "custom_components.zehnder_multicontroller._climate_compat_test",
+        climate_module.__file__,
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    cls = module.ZehnderClimate
+    coord = DummyCoordinator(
+        {"n1": {"temp": {"value": 20.5}, "temp_setpoint": {"value": 22}}}
+    )
+    entity = cls(coord, "entry", "n1", "Thermostat")
+    assert entity.native_current_temperature == 20.5
+    assert entity.native_target_temperature == 22
+    assert entity.native_temperature_unit == "°C"
+    for name in ("current_temperature", "target_temperature", "temperature_unit"):
+        assert (name in cls.__dict__) is not native_api
+    assert "_attr_temperature_unit" not in entity.__dict__
+    coord.data["n1"]["temp_setpoint"]["value"] = 23
+    assert entity.native_target_temperature == 23
+    coord.data.clear()
+    assert entity.native_current_temperature is None
+    assert entity.native_target_temperature is None
 
 
 def test_initialize_fan_names_default(DummyCoordinator):
@@ -51,8 +91,8 @@ async def test_temperature_and_modes_and_setters(DummyCoordinator, DummyAPI):
 
     ent = ZehnderClimate(coord, "entry1", "n1", "Node One")
 
-    assert ent.current_temperature == 21.5
-    assert ent.target_temperature == 22.0
+    assert ent.native_current_temperature == 21.5
+    assert ent.native_target_temperature == 22.0
     # supports target temperature and fan mode
     features = ent.get_supported_features()
     assert features

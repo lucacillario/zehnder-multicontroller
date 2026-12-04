@@ -38,11 +38,11 @@ async def test_climate_and_number_share_immediate_value(coord):
     listener = Mock()
     remove = coord.async_add_listener(listener)
     await climate.async_set_temperature(temperature=21)
-    assert climate.target_temperature == number.native_value == 21
+    assert climate.native_target_temperature == number.native_value == 21
     listener.assert_called()
     # A stale response must not cause a jump back to the old value.
     coord.async_set_updated_data(await coord._async_update_data())
-    assert climate.target_temperature == 21
+    assert climate.native_target_temperature == 21
     coord.api.async_get_nodes.return_value["node_details"][0]["params"]["multicontrol"][
         "temp_setpoint"
     ] = 21

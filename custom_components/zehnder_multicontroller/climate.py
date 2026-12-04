@@ -24,6 +24,14 @@ DEFAULT_FAN_NAMES = ["Away", "Low", "Medium", "High"]
 
 
 class ZehnderClimate(RainmakerNodeEntity, ClimateEntity):
+    # RainMaker reports Celsius; Home Assistant handles display conversion.
+    _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
+
+    @property
+    def native_temperature_unit(self) -> str:
+        """Return the device unit, also on cores predating the native API."""
+        return self._attr_native_temperature_unit
+
     def __init__(
         self,
         coordinator: DataUpdateCoordinator,
@@ -37,9 +45,6 @@ class ZehnderClimate(RainmakerNodeEntity, ClimateEntity):
         self._node_name = node_name
         self._attr_name = node_name
         self._unique_id = f"{entry_id}_{node_id}_climate"
-
-        # RainMaker reports Celsius; Home Assistant handles display conversion.
-        self._attr_temperature_unit = UnitOfTemperature.CELSIUS
 
         # Initialize fan names based on fan_speed bounds
         self._fan_names = self._initialize_fan_names()
@@ -109,7 +114,7 @@ class ZehnderClimate(RainmakerNodeEntity, ClimateEntity):
         )
 
     @property
-    def current_temperature(self) -> float | None:
+    def native_current_temperature(self) -> float | None:
         node_data = self.coordinator.data.get(self._node_id, {})
         for param, meta in node_data.items():
             if param.lower() == "temp":
@@ -117,12 +122,19 @@ class ZehnderClimate(RainmakerNodeEntity, ClimateEntity):
         return None
 
     @property
-    def target_temperature(self) -> float | None:
+    def native_target_temperature(self) -> float | None:
         node_data = self.coordinator.data.get(self._node_id, {})
         for param, meta in node_data.items():
             if param.lower() == "temp_setpoint":
                 return meta.get("value")
         return None
+
+    # Only old cores need aliases. Defining these on Core 2026.11+ would
+    # reintroduce the deprecated-property warnings this migration removes.
+    if not hasattr(ClimateEntity, "native_current_temperature"):
+        current_temperature = native_current_temperature
+        target_temperature = native_target_temperature
+        temperature_unit = native_temperature_unit
 
     @cached_property
     def hvac_modes(self) -> list[HVACMode]:

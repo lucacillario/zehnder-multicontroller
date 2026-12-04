@@ -1,4 +1,4 @@
-# Reliability release candidate: 0.2.5rc2
+# Reliability and climate compatibility release: 0.2.5
 
 This fork preserves the `zehnder_multicontroller` domain, existing entity unique
 IDs and device identifiers. It fixes fan-level mapping, individual-node
@@ -6,17 +6,31 @@ availability, command error reporting and client cleanup.
 
 ## Validation status
 
-The local suite passes 113 tests with 98.83% statement coverage under Python
-3.13 and Home Assistant 2026.1.2. Regression fixtures contain sanitized responses
+The climate compatibility update passes 115 tests with 98.84% statement
+coverage under Python 3.14 and Home Assistant 2026.10.4. Regression fixtures contain sanitized responses
 from two thermostat nodes and one VMC node. Tests do not send device commands.
 Static undefined-name checks and whitespace checks also pass.
 
-Live restart/reload, application comparisons and hardware command checks remain
-release gates before promoting this candidate to a stable release. Automated
-tests do not establish physical device behavior.
+The user confirmed the rc2 behavior in normal use. This stable release retains
+that behavior and adds the climate property migration. Installation checks below
+must still be performed after upgrading. Automated tests do not establish
+physical device behavior.
 
-Run the suite with `pytest tests --timeout=10` after installing
-`requirements_test.txt` in a Python 3.13 virtual environment.
+Run the suite with `python -m pytest tests --timeout=10` after installing
+`requirements_test.txt` in a Python 3.14 virtual environment.
+
+Core 2026.12.0 also passes `python -m scripts.check_climate_compat` with that Core
+temporarily installed in the local test environment. This checks native properties, immediate
+accepted writes and missing-node behavior without cloud/device access. The
+published pytest HA plugin is pinned to Core 2026.10.4 and cannot run the full
+suite on 2026.12.0 (its logger test helpers have changed). Do not treat this
+focused check as a full 2026.12 suite or live deployment validation.
+
+The compatibility update uses `native_current_temperature`,
+`native_target_temperature` and `native_temperature_unit` on Core 2026.11+.
+Legacy property aliases are defined only on older cores. Entity identifiers,
+service arguments, bounds, Celsius units and optimistic-write behavior are
+unchanged. Installing the release requires a Home Assistant restart.
 
 ## Behavior
 

@@ -197,11 +197,11 @@ async def test_read_only_parameter_cannot_be_written(coordinator):
 
 async def test_missing_node_properties_and_celsius(coordinator):
     entity = ZehnderClimate(coordinator, "entry", "node_1", "Thermostat")
-    assert entity.temperature_unit == "°C"
+    assert entity.native_temperature_unit == "°C"
     del coordinator.data["node_1"]
     assert not entity.available
-    assert entity.current_temperature is None
-    assert entity.target_temperature is None
+    assert entity.native_current_temperature is None
+    assert entity.native_target_temperature is None
     assert entity.min_temp == 7
     assert entity.max_temp == 35
     assert entity.target_temperature_step == 0.1

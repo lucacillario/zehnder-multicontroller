@@ -12,5 +12,5 @@
   "requirements": [
     "rainmaker-http==0.0.3"
   ],
-  "version": "0.2.5rc2"
+  "version": "0.2.5"
 }
